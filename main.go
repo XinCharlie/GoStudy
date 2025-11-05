@@ -4,10 +4,12 @@ import (
 	"fmt"
 
 	"GoStudy/Task1"
+	"GoStudy/Task2"
 )
 
 func main() {
 	RunTask1()
+	RunTask2()
 }
 
 func RunTask1() {
@@ -111,4 +113,72 @@ func RunTask1() {
 		fmt.Printf("数组: %v, 目标值: %d\n", tc.nums, tc.target)
 		fmt.Printf("结果: %v\n\n", result)
 	}
+}
+
+func RunTask2() {
+	// 指针 1.
+	number := 11
+	origin := number
+	ret := Task2.Pass(&number)
+	fmt.Printf("The number %v was updated to %v \n", origin, *ret)
+
+	// 指针 2.
+	numbers := []int{1, 3, 5, 7, 9}
+	retSlice := Task2.Multiply(&numbers)
+	fmt.Printf("The numbers was updated to %v \n", *retSlice)
+
+	// Goroutine 1.
+	Task2.RunGoRoutine()
+	// Goroutine 2.
+	tasks := []func(int) int{
+		func(input int) int {
+			return input * 2
+		},
+		func(input int) int {
+			return input * 3
+		},
+		func(input int) int {
+			return input * 4
+		},
+	}
+	Task2.ScheduleGo(&tasks)
+
+	// 面向对象 1.
+	rect := Task2.Rectangle{Width: 5.0, Height: 3.0}
+	circle := Task2.Circle{Radius: 4.0}
+	shapes := []Task2.Shape{rect, circle}
+
+	for _, shape := range shapes {
+		switch shape.(type) {
+		case Task2.Rectangle:
+			fmt.Printf("形状: %v\n", "Rectangle")
+		case Task2.Circle:
+			fmt.Printf("形状: %v\n", "Circle")
+		default:
+			fmt.Printf("形状: 未知类型\n")
+		}
+		fmt.Printf("面积: %.2f\n", shape.Area())
+		fmt.Printf("周长: %.2f\n", shape.Perimeter())
+		fmt.Println("---")
+	}
+
+	// 面向对象 2.
+	person := &Task2.Employee{
+		Person: Task2.Person{
+			Name: "John",
+			Age:  "40",
+		},
+		EmployeeID: "111",
+	}
+	person.PrintInfo()
+
+	// Goroutine 1.
+	Task2.GoroutineChan()
+	// Goroutine 2.
+	Task2.GoroutineBuffer()
+
+	// 锁机制 1.
+	Task2.Increment()
+	// 锁机制 2.
+	Task2.IncrementAtomic()
 }
