@@ -5,11 +5,13 @@ import (
 
 	"GoStudy/Task1"
 	"GoStudy/Task2"
+	"GoStudy/Task3"
 )
 
 func main() {
 	RunTask1()
 	RunTask2()
+	RunTask3()
 }
 
 func RunTask1() {
@@ -181,4 +183,133 @@ func RunTask2() {
 	Task2.Increment()
 	// 锁机制 2.
 	Task2.IncrementAtomic()
+}
+
+func RunTask3() {
+	Task3.InitDB()
+	defer func() {
+		sqlDB, _ := Task3.PostgresDb.DB()
+		sqlDB.Close()
+	}()
+
+	// 示例操作
+	fmt.Println("=== GORM PostgreSQL CRUD Demo ===")
+
+	// 创建学生
+	_, err := Task3.CreateStudent("张三", 20, "三年级")
+	if err != nil {
+		fmt.Println("Create error:", err)
+	}
+
+	ss, err := Task3.GetStudents(18)
+	if err != nil {
+		fmt.Println("Query error:", err)
+	}
+	fmt.Println("Students count for age>18:", len(ss))
+
+	_, upderr := Task3.UpdateStudentGrade("张三", "四年级")
+	if upderr != nil {
+		fmt.Println("Update error:", err)
+	} else {
+		fmt.Printf("Update student %v grade to %v succeed\n", "张三", "四年级")
+	}
+
+	rows, err := Task3.HardDeleteStudent(15)
+	if err != nil {
+		fmt.Println("Delete error:", err)
+	} else {
+		fmt.Printf("Deleted students %v age<15 succeed\n", rows)
+	}
+
+	var moneyAmount float64 = 100
+	err = Task3.TransferMoneyWithRollback(Task3.PostgresDb, 1, 2, moneyAmount)
+	if err != nil {
+		fmt.Println("Transfer Money error:", err)
+	} else {
+		fmt.Printf("Transfer Money amount %v from %v to %v succeed!\n", moneyAmount, 1, 2)
+	}
+	moneyAmount = 5000
+	// 账户余额不足: 当前余额 2500.00, 需要金额 5000.00
+	err = Task3.TransferMoneyWithRollback(Task3.PostgresDb, 1, 2, moneyAmount)
+	if err != nil {
+		fmt.Println("Transfer Money error:", err)
+	} else {
+		fmt.Printf("Transfer Money amount %v from %v to %v succeed!\n", moneyAmount, 1, 2)
+	}
+
+	// Sqlx入门  题目1：使用SQL扩展库进行查询
+	err = Task3.InitSqlxDB()
+	if err != nil {
+		fmt.Println("初始化SqlxDB失败:", err)
+	}
+	err = Task3.CreateSampleData()
+	if err != nil {
+		fmt.Println("创建SampleData失败:", err)
+	}
+
+	Employees, err := Task3.GetTechDepartmentEmployees()
+	if err != nil {
+		fmt.Println("查找Employee失败:", err)
+	} else {
+		fmt.Printf("找到 %d 名技术部员工\n", len(Employees))
+	}
+
+	Employee, err := Task3.GetHighestPaidEmployee()
+	if err != nil {
+		fmt.Println("查找最高薪水的Employee失败:", err)
+	} else {
+		fmt.Printf("工资最高的员工: %s, 工资: %.2f\n", Employee.Name, Employee.Salary)
+	}
+
+	// Sqlx入门  题目2：实现类型安全映射
+	err = Task3.CreateSampleBooks(Task3.SqlxDb)
+	if err != nil {
+		fmt.Println("创建SampleBooks失败:", err)
+	}
+	books, err := Task3.GetExpensiveBooks(Task3.SqlxDb, 50)
+	if err != nil {
+		fmt.Println("查找价格大于50的书籍失败:", err)
+	} else {
+		fmt.Printf("查找价格大于50的书籍成功，数量%v\n", len(books))
+	}
+
+	// 进阶gorm 题目1：模型定义
+	err = Task3.CreateAdditionalIndexes(Task3.PostgresDb)
+	if err != nil {
+		fmt.Println("创建额外索引失败: %w", err)
+	}
+	needInitData := false
+	if needInitData {
+		err = Task3.CreateBlobSampleData(Task3.PostgresDb)
+		if err != nil {
+			fmt.Println("创建BlobSampleData失败:", err)
+		}
+	}
+
+	// 进阶gorm 题目2：关联查询
+	user, err := Task3.GetUserPostsWithComments(Task3.PostgresDb, 2) // 查询用户ID为1的数据
+	if err != nil {
+		fmt.Printf("查询失败: %v\n", err)
+		return
+	}
+
+	fmt.Printf("用户 %s 的文章列表:\n", user.Username)
+	for _, post := range user.Posts {
+		fmt.Printf(" - 文章《%s》(%d条评论):\n", post.Title, len(post.Comments))
+		for _, comment := range post.Comments {
+			commentUser := "匿名用户"
+			if comment.User != nil {
+				commentUser = comment.User.Username
+			}
+			fmt.Printf("   * %s: %s\n", commentUser, comment.Content)
+		}
+	}
+	// 题目3：钩子函数
+	// 演示钩子函数效果
+	Task3.DemonstrateHooks(Task3.PostgresDb)
+
+	// 演示文章钩子函数
+	Task3.DemonstratePostHooks(Task3.PostgresDb)
+
+	fmt.Println("\n=== 钩子函数演示完成 ===")
 }
